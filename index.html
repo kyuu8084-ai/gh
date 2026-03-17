@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trắc nghiệm Hóa 12 – Giữa Kỳ 2</title>
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f0e8;
+    --card: #fffdf8;
+    --accent: #b5451b;
+    --accent2: #2563a8;
+    --green: #1a7a4a;
+    --red: #c0392b;
+    --orange: #d97706;
+    --text: #1a1510;
+    --muted: #7a6f60;
+    --border: #d9d0c0;
+    --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); font-family: 'DM Sans', sans-serif; color: var(--text); min-height: 100vh; }
+  header {
+    background: var(--accent); color: #fff;
+    padding: 28px 40px 22px; text-align: center;
+    box-shadow: 0 4px 20px rgba(181,69,27,0.3);
+  }
+  header h1 { font-family: 'Crimson Pro', serif; font-size: 2rem; font-weight: 700; }
+  header p { font-size: 0.92rem; opacity: 0.88; margin-top: 6px; }
+  .toolbar {
+    display: flex; justify-content: center; gap: 12px;
+    padding: 18px 20px; flex-wrap: wrap;
+    background: #ede6d6; border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .toolbar button {
+    padding: 9px 22px; border: none; border-radius: 24px;
+    font-family: 'DM Sans', sans-serif; font-size: 0.9rem; font-weight: 600;
+    cursor: pointer; transition: all 0.18s;
+  }
+  #btn-shuffle { background: var(--accent2); color: #fff; }
+  #btn-shuffle:hover { background: #1a4d8a; }
+  #btn-clear { background: #fff; color: var(--accent); border: 2px solid var(--accent); }
+  #btn-clear:hover { background: var(--accent); color: #fff; }
+  #btn-submit { background: var(--green); color: #fff; }
+  #btn-submit:hover { background: #145e38; }
+  #score-bar {
+    display: none; text-align: center; padding: 14px 20px;
+    font-family: 'Crimson Pro', serif; font-size: 1.05rem; font-weight: 600;
+    background: #fff3cd; border-bottom: 2px solid #e0c84a; color: #6b4c00; line-height: 1.8;
+  }
+  .container { max-width: 900px; margin: 0 auto; padding: 30px 20px 60px; }
+  .q-block {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px 22px; margin-bottom: 16px;
+    box-shadow: var(--shadow); transition: border-color 0.2s;
+  }
+  .q-block.answered-correct { border-left: 4px solid var(--green); }
+  .q-block.answered-wrong { border-left: 4px solid var(--red); }
+  .q-block.unanswered-block { border-left: 4px solid var(--orange); }
+  .q-label {
+    font-weight: 600; font-size: 0.82rem; color: var(--accent2);
+    text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .badge-unanswered {
+    background: #fef3c7; color: var(--orange); border: 1px solid #fbbf24;
+    border-radius: 10px; font-size: 0.72rem; padding: 1px 8px; font-weight: 600;
+  }
+  .q-text {
+    font-family: 'Crimson Pro', serif; font-size: 1.05rem;
+    line-height: 1.6; margin-bottom: 14px;
+  }
+  .options { display: flex; flex-direction: column; gap: 8px; }
+  .opt {
+    display: flex; align-items: flex-start; gap: 10px; padding: 9px 13px;
+    border-radius: 7px; border: 1.5px solid var(--border); cursor: pointer;
+    transition: all 0.15s; font-size: 0.95rem; background: #faf8f3;
+    line-height: 1.5; user-select: none;
+  }
+  .opt:hover { border-color: var(--accent2); background: #eef4ff; }
+  .opt.selected { border-color: var(--accent2); background: #dbeafe; }
+  .opt.correct { border-color: var(--green); background: #d1fae5 !important; font-weight: 600; }
+  .opt.correct .opt-key { color: var(--green); }
+  .opt.wrong { border-color: var(--red); background: #fee2e2 !important; }
+  .opt.show-correct { border-color: var(--green); background: #e8faf0 !important; font-weight: 600; opacity: 0.8; border-style: dashed; }
+  .opt.show-correct .opt-key { color: var(--green); }
+  .opt-key { font-weight: 700; color: var(--accent2); min-width: 20px; }
+  .tf-row { display: flex; flex-direction: column; gap: 8px; }
+  .tf-item {
+    display: flex; align-items: flex-start; gap: 12px; padding: 8px 0;
+    border-bottom: 1px dashed #ede6d6;
+  }
+  .tf-item:last-child { border-bottom: none; }
+  .tf-label { font-family: 'Crimson Pro', serif; font-size: 1rem; line-height: 1.55; flex: 1; }
+  .tf-label.correct-tf { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--green); color: var(--green); font-weight: 600; }
+  .tf-label.wrong-tf { color: var(--red); }
+  .tf-label.unanswered-tf { color: var(--muted); font-style: italic; }
+  .tf-btns { display: flex; gap: 6px; flex-shrink: 0; }
+  .tf-btn {
+    padding: 5px 14px; border-radius: 20px; border: 1.5px solid var(--border);
+    font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: all 0.15s; background: #faf8f3;
+  }
+  .tf-btn:hover { border-color: var(--accent2); }
+  .tf-btn.selected-true  { background: #dbeafe; border-color: var(--accent2); color: var(--accent2); }
+  .tf-btn.selected-false { background: #fee2e2; border-color: var(--red); color: var(--red); }
+  .tf-btn.correct-answer { background: #d1fae5 !important; border-color: var(--green) !important; color: var(--green) !important; }
+  .tf-btn.wrong-answer   { background: #fee2e2 !important; border-color: var(--red) !important; color: var(--red) !important; }
+  .tf-btn.show-correct-btn { background: #e8faf0 !important; border-color: var(--green) !important; color: var(--green) !important; opacity: 0.8; border-style: dashed; }
+  .sub-key { font-weight: 700; color: var(--muted); min-width: 22px; flex-shrink: 0; font-size: 0.9rem; margin-top: 2px; }
+  .submitted .opt { cursor: default; pointer-events: none; }
+  .submitted .tf-btn { cursor: default; pointer-events: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>ÔN TẬP KIỂM TRA GIỮA KỲ 2 – HÓA 12</h1>
+  <p>Chương 6: Đại cương về kim loại &nbsp;|&nbsp; Chương 7: Nguyên tố nhóm IA và IIA</p>
+</header>
+<div class="toolbar">
+  <button id="btn-shuffle">🔀 Trộn câu hỏi</button>
+  <button id="btn-clear">🗑 Xóa đáp án</button>
+  <button id="btn-submit">📋 Nộp bài</button>
+</div>
+<div id="score-bar"></div>
+<div class="container" id="quiz-container"></div>
+
+<script>
+const RAW_QUESTIONS = [
+{id:1,type:'mcq',text:'Ở trạng thái cơ bản, cấu hình electron của nguyên tử Mg (Z = 12) là',opts:['1s²2s²2p⁶3s¹','1s²2s²2p⁶3s²','1s²2s³2p⁶3s²','1s²2s²2p⁷3s¹'],correct:1},
+{id:2,type:'mcq',text:'Ở trạng thái cơ bản, cấu hình electron lớp ngoài cùng của nguyên tử X là 3s¹. Số hiệu nguyên tử của nguyên tố X là',opts:['11','12','13','14'],correct:0},
+{id:3,type:'mcq',text:'Cho biết số thứ tự của Al trong bảng tuần hoàn là 13. Số electron ở lớp ngoài cùng của Al là',opts:['1','2','3','4'],correct:2},
+{id:4,type:'mcq',text:'Ở trạng thái cơ bản, cấu hình electron lớp ngoài cùng của nguyên tử Mg (Z=12) là',opts:['3s¹','3s²','3p¹','3p²'],correct:1},
+{id:5,type:'mcq',text:'Ở trạng thái cơ bản, cấu hình electron lớp ngoài cùng của nguyên tử Al (Z = 13) là',opts:['3s¹','3s²','3s²3p¹','3p¹'],correct:2},
+{id:6,type:'mcq',text:'Ở trạng thái cơ bản, nguyên tử của nguyên tố nào sau đây có 3 electron ở lớp ngoài cùng?',opts:['₁₁Na','₁₃Al','₂₀Ca','₁₂Mg'],correct:1},
+{id:7,type:'mcq',text:'Trong tinh thể kim loại',opts:['các ion dương kim loại nằm ở các nút mạng tinh thể và các electron hóa trị chuyển động tự do xung quanh.','các electron hóa trị ở các nút mạng và các ion dương kim loại chuyển động tự do.','các electron hóa trị và các ion dương kim loại chuyển động tự do trong toàn bộ mạng tinh thể.','các electron hóa trị nằm ở giữa các nguyên tử kim loại cạnh nhau.'],correct:0},
+{id:8,type:'mcq',text:'Liên kết kim loại được hình thành trong mạng tinh thể kim loại là do:',opts:['Lực hút tĩnh điện giữa các ion dương kim loại và các electron tự do.','Sự dùng chung electron giữa hai nguyên tử kim loại.','Lực hút giữa ion kim loại và ion phi kim.','Sự cho – nhận electron giữa các nguyên tử kim loại.'],correct:0},
+{id:9,type:'mcq',text:'Trong liên kết kim loại, electron hóa trị có đặc điểm gì?',opts:['Thuộc riêng một nguyên tử kim loại.','Chuyển động tự do trong toàn khối kim loại.','Bị giữ chặt bởi hạt nhân.','Không tham gia vào liên kết.'],correct:1},
+{id:10,type:'mcq',text:'Trong định nghĩa về liên kết kim loại: "Liên kết kim loại là liên kết hình thành do lực hút tĩnh điện giữa các electron...(1)... với các ion...(2)... kim loại ở các nút mạng." Các từ cần điền vào vị trí (1), (2) là',opts:['ngoài cùng, dương','tự do, dương','hóa trị, lưỡng cực','hóa trị, âm'],correct:1},
+{id:11,type:'mcq',text:'Trong mạng tinh thể kim loại, liên kết kim loại được hình thành do',opts:['sự góp chung electron của các nguyên tử kim loại cạnh nhau.','lực hút tĩnh điện giữa các electron hóa trị ở các nút mạng với các ion dương kim loại chuyển động tự do.','lực hút tĩnh điện giữa các electron hóa trị tự do với các ion dương kim loại chuyển động tự do trong toàn bộ mạng tinh thể.','lực hút tĩnh điện giữa các electron hóa trị tự do với các ion dương kim loại ở các nút mạng.'],correct:3},
+{id:12,type:'mcq',text:'Phát biểu nào sau đây về liên kết kim loại là đúng?',opts:['Liên kết kim loại là liên kết được hình thành từ lực hút tĩnh điện giữa các cation kim loại và các electron hoá trị tự do. Vì vậy, liên kết kim loại cũng chính là liên kết ion.','Liên kết kim loại được hình thành do giữa các nguyên tử kim loại có sự dùng chung các electron hoá trị tự do. Vì vậy, liên kết kim loại cũng chính là liên kết cộng hoá trị.','Liên kết kim loại là liên kết được hình thành từ lực hút tĩnh điện giữa các cation kim loại và các electron hoá trị tự do trong tinh thể kim loại.','Liên kết kim loại là liên kết được hình thành do sự xen phủ các orbital chứa electron hoá trị tự do của các nguyên tử kim loại.'],correct:2},
+{id:13,type:'mcq',text:'Dây điện cao thế thường được làm bằng nhôm là do nhôm',opts:['là kim loại dẫn điện tốt và nhẹ.','là kim loại dẫn điện tốt nhất.','có giá thành rẻ.','có tính trơ về mặt hoá học.'],correct:0},
+{id:14,type:'mcq',text:'Khi lựa chọn kim loại để làm vỏ hộp kim loại nhẹ chứa nước ngọt hoặc bia, tính chất nào sau đây thường không được xét đến?',opts:['Tính độc.','Khối lượng riêng.','Tính dễ dát mỏng.','Nhiệt độ nóng chảy.'],correct:3},
+{id:15,type:'mcq',text:'Ứng dụng nào dưới đây là ứng dụng phổ biến của đồng?',opts:['Làm những bộ phận cấy ghép vào cơ thể người.','Chế tạo thân máy bay siêu thanh.','Làm đồ trang sức.','Làm lõi dây dẫn điện.'],correct:3},
+{id:16,type:'mcq',text:'Nhờ có hàm lượng lớn trong vỏ Trái Đất nên một số kim loại được sử dụng làm kim loại cơ bản trong các hợp kim, đó là',opts:['sắt, nhôm và magnesium.','sắt, kẽm và calcium.','nhôm, magnesium và sodium.','sắt, nhôm và thiếc.'],correct:0},
+{id:17,type:'mcq',text:'Kim loại X được sử dụng trong nhiệt kế, áp kế và một số thiết bị khác. Ở điều kiện thường, X là chất lỏng. Kim loại X là',opts:['W','Cr','Hg','Pb'],correct:2},
+{id:18,type:'mcq',text:'Người ta có thể sử dụng kim loại làm trang sức nhờ vào tính chất nào của chúng?',opts:['Tính dẻo.','Tính dẫn điện.','Ánh kim.','Tính dẫn nhiệt.'],correct:2},
+{id:19,type:'mcq',text:'Chromium được sử dụng để cắt thuỷ tinh có thể được giải thích dựa vào tính chất vật lí nào?',opts:['Tính cứng.','Tính dẫn điện.','Tính dẻo.','Tính dẫn nhiệt.'],correct:0},
+{id:20,type:'mcq',text:'Kim loại nào sau đây được dùng làm dây tóc bóng đèn do có nhiệt độ nóng chảy rất cao?',opts:['Fe','W','Cu','Cr'],correct:1},
+{id:21,type:'mcq',text:'Kim loại nào sau đây cứng nhất trong tất cả các kim loại và được dùng làm dao cắt thủy tinh?',opts:['Cr','Ag','Cu','Al'],correct:0},
+{id:22,type:'mcq',text:'Trong nhiều thiết bị có bộ phận tản nhiệt làm bằng nhôm. Vai trò tản nhiệt của nhôm được gây ra bởi tính chất vật lí nào sau đây?',opts:['Tính dẫn nhiệt.','Tính dẫn điện.','Tính dẻo.','Ánh kim.'],correct:0},
+{id:23,type:'mcq',text:'Có thể dát mỏng, kéo sợi kim loại Au là do kim loại Au có',opts:['tính dẻo cao.','tính dẫn điện tốt.','độ cứng cao.','nhiệt độ nóng chảy cao.'],correct:0},
+{id:24,type:'mcq',text:'Kim loại tungsten (W) được dùng làm dây tóc bóng đèn sợi đốt. Ứng dụng này dựa trên tính chất nào của kim loại W?',opts:['Nhiệt độ nóng chảy cao.','Tính dẻo cao.','Khả năng dẫn điện tốt.','Độ cứng cao.'],correct:0},
+{id:25,type:'mcq',text:'Các electron tự do trong mạng tinh thể kim loại đã phản xạ hầu hết các tia sáng nhìn thấy được. Điều này tạo nên tính chất vật lí nào sau đây của kim loại?',opts:['Tính dẫn điện.','Ánh kim.','Tính dẻo.','Tính dẫn nhiệt.'],correct:1},
+{id:26,type:'mcq',text:'Trong phản ứng: 2Na + Cl₂ →(t°) 2NaCl. Vai trò của Na trong phản ứng là',opts:['chất oxi hóa','chất khử','acid','base'],correct:1},
+{id:27,type:'mcq',text:'Trong phản ứng của Mg với O₂ tạo thành magnesium oxide, một nguyên tử Mg nhường bao nhiêu electron?',opts:['1','2','3','4'],correct:1},
+{id:28,type:'mcq',text:'Trong phản ứng của Mg với Cl₂ tạo thành magnesium chloride, một nguyên tử Mg nhường bao nhiêu electron?',opts:['1','2','3','4'],correct:1},
+{id:29,type:'mcq',text:'Phản ứng sau: 4Al + 3O₂ → 2Al₂O₃. Nhôm thể hiện tính chất nào?',opts:['Tính oxi hóa.','Tính khử.','Lưỡng tính.','Trung tính.'],correct:1},
+{id:30,type:'mcq',text:'Đốt một sợi dây kim loại X trong bình khí chlorine (Cl₂) thấy tạo ra khói màu nâu đỏ. X là kim loại nào sau đây?',opts:['Mg.','Al.','Fe.','Cu.'],correct:2},
+{id:31,type:'mcq',text:'Khi nhiệt kế thuỷ ngân bị vỡ, để tránh thuỷ ngân phân tán ra môi trường xung quanh, người ta gom thuỷ ngân lại rồi trộn với chất nào sau đây (ở dạng bột)?',opts:['Carbon (C).','Magnesium (Mg).','Iron (Fe).','Sulfur (S).'],correct:3},
+{id:32,type:'mcq',text:'Cho một ít bột nhôm vào muỗng đốt rồi đốt trên ngọn lửa đèn cồn. Khi một phần bột nhôm cháy đỏ thì đưa nhanh muỗng vào bình chứa oxygen dư. Bột nhôm cháy nhanh phát ánh sáng trắng mạnh, tạo thành hợp chất A. Các phát biểu: (1) Nhôm bị khử tạo thành hợp chất A. (2) Số oxi hoá của nhôm trong A là +3. (3) ΔH°&lt;0. (4) Phản ứng: 4Al + 3O₂ →(t°) 2Al₂O₃. (5) Liên quan đến 2 cặp oxi hoá - khử là Al³⁺/Al và O₂/2O²⁻. Số phát biểu đúng là',opts:['1','3','2','4'],correct:3},
+{id:33,type:'mcq',text:'Cho các phát biểu: (1) Kim loại dẻo là nhờ lực hút tĩnh điện giữa các cation kim loại và các electron hoá trị tự do. (2) Ở điều kiện thường, thuỷ ngân không có cấu trúc tinh thể nên không dẫn điện. (3) Nhôm là kim loại vừa dẫn điện tốt vừa dẫn nhiệt tốt. (4) Kim loại có vẻ sáng lấp lánh là do các cation trong tinh thể phản xạ phần lớn các tia sáng nhìn thấy được. Có bao nhiêu phát biểu đúng?',opts:['1','3','2','4'],correct:2},
+{id:34,type:'mcq',text:'Dây cầu chì thường được làm bằng kim loại chì (Pb), thiếc trắng (Sn) hoặc cadmium (Cd). Ứng dụng này dựa trên tính chất nào của các kim loại trên?',opts:['Có tính dẻo cao.','Có nhiệt độ nóng chảy tương đối thấp.','Có độ dẫn điện cao.','Có độ cứng tương đối thấp.'],correct:1},
+{id:35,type:'mcq',text:'Phát biểu nào sau đây không đúng? Tính dẻo của kim loại là do',opts:['kim loại ở trạng thái rắn có cấu trúc tinh thể.','sự trượt của các lớp nguyên tử trong mạng tinh thể kim loại.','các electron tự do luôn chuyển động và giữ các nguyên tử kim loại liên kết với nhau.','kim loại ở trạng thái rắn không có cấu trúc tinh thể.'],correct:3},
+{id:36,type:'mcq',text:'Cho biết E°(2H₂O/H₂+2OH⁻) = −0,42 V; E°(Na⁺/Na) = −2,71 V; E°(Cu²⁺/Cu) = +0,34 V; E°(Mg²⁺/Mg) = −2,36 V; E°(Al³⁺/Al) = −1,68 V. Hãy cho biết kim loại nào sau đây không phản ứng được với nước ở điều kiện chuẩn.',opts:['Cu.','Na.','Mg.','Al.'],correct:0},
+{id:37,type:'mcq',text:'Kim loại phản ứng với dung dịch HCl loãng sinh ra khí H₂ là',opts:['Hg.','Cu.','Fe.','Ag.'],correct:2},
+{id:40,type:'mcq',text:'Chất nào dưới đây là thành phần chính của quặng hematite?',opts:['Iron(II) oxide.','Iron(III) oxide.','Iron.','Iron(II) sulfide.'],correct:1},
+{id:41,type:'mcq',text:'Kim loại nào sau đây thường có ở dạng đơn chất trong tự nhiên?',opts:['Đồng (Copper).','Kẽm (Zinc).','Vàng (Gold).','Sắt (Iron).'],correct:2},
+{id:42,type:'mcq',text:'Trong vỏ Trái Đất, những kim loại nào sau đây tồn tại chủ yếu dưới dạng đơn chất?',opts:['Ag, Au.','Zn, Fe.','Mg, Al.','Na, Ba.'],correct:0},
+{id:43,type:'mcq',text:'Trong tự nhiên, nguyên tố kim loại có thể được tìm thấy ở đâu? (1) Nước ngầm. (2) Nước biển. (3) Đất đá. (4) Cây xanh có hoa.',opts:['(1), (2) và (3).','(2) và (3).','(1) và (3).','(1), (2), (3) và (4).'],correct:3},
+{id:44,type:'mcq',text:'Quặng bauxite có thành phần chính là',opts:['Fe₂O₃','Al₂O₃.2H₂O','ZnS','CuFeS₂'],correct:1},
+{id:45,type:'mcq',text:'Hai nguyên tố kim loại phổ biến nhất trong vỏ Trái Đất là',opts:['Mg, Ca.','Na, Ca.','Au, Ag.','Al, Fe.'],correct:3},
+{id:46,type:'mcq',text:'Ion kim loại nào sau đây có nhiều nhất trong nước biển?',opts:['Mg²⁺.','K⁺.','Na⁺.','Ca²⁺.'],correct:2},
+{id:47,type:'mcq',text:'Thành phần chính của quặng bauxite là',opts:['Na₃AlF₆.','Al₂O₃.2H₂O.','KAl(SO₄)₂.12H₂O.','K₂O.Al₂O₃.6SiO₂.'],correct:1},
+{id:48,type:'mcq',text:'Trong các khoáng vật của sắt: magnetite (Fe₃O₄), hematite (Fe₂O₃), siderite (FeCO₃), pyrite (FeS₂). Khoáng vật có hàm lượng Fe cao nhất là',opts:['magnetite (Fe₃O₄).','pyrite (FeS₂).','siderite (FeCO₃).','hematite (Fe₂O₃).'],correct:0},
+{id:49,type:'mcq',text:'Hiện nay các kim loại X, Y, Z được tái chế nhiều nhất. Các kim loại X, Y, Z lần lượt là',opts:['Fe, Al, Cu','Mg, Zn, Cu','Fe, Cu, Cr','Al, Pb, Ni'],correct:0},
+{id:50,type:'mcq',text:'Sắt được tạo ra trong quá trình sản xuất gang (khử oxide sắt bằng khí CO) bằng phương pháp nào?',opts:['Kết tinh.','Nhiệt luyện.','Thuỷ luyện.','Chiết.'],correct:1},
+{id:51,type:'mcq',text:'Kim loại kẽm (Zn) được sản xuất từ quặng sphalerite theo sơ đồ: ZnS →(+O₂,t°) ZnO →(+C,t°) Zn. Phương pháp điều chế kim loại nào đã được sử dụng?',opts:['Thuỷ luyện.','Nhiệt luyện.','Điện phân.','Kết tinh.'],correct:1},
+{id:52,type:'mcq',text:'Trong công nghiệp, người ta tách vàng từ quặng theo sơ đồ: Quặng chứa Au + O₂ + KCN + H₂O → K[Au(CN)₂](aq) + Zn dư → Au(s). Phương pháp điều chế kim loại nào đã được sử dụng?',opts:['Thuỷ luyện.','Nhiệt luyện.','Điện phân.','Chiết.'],correct:0},
+{id:53,type:'mcq',text:'Giai đoạn nào sau đây không có trong quá trình tái chế kim loại?',opts:['Thu gom và phân loại phế liệu.','Tạo vật liệu.','Tinh luyện kim loại.','Tinh chế quặng.'],correct:3},
+{id:54,type:'mcq',text:'Phương pháp nào đã được sử dụng trong quá trình khử Al₂O₃ thành Al (từ quặng bauxite)?',opts:['Thuỷ luyện.','Nhiệt luyện.','Điện phân nóng chảy.','Điện phân dung dịch.'],correct:2},
+{id:55,type:'mcq',text:'Để tách kim loại từ quặng bằng phương pháp nhiệt luyện, chất khử thường phản ứng với gì?',opts:['Oxide kim loại.','Sulfide kim loại.','Cyanide kim loại.','Halide kim loại.'],correct:0},
+{id:56,type:'mcq',text:'Phương pháp nhiệt luyện không dùng điều chế kim loại nào sau đây?',opts:['Sodium (Na).','Iron (Fe).','Copper (Cu).','Zinc (Zn).'],correct:0},
+{id:57,type:'mcq',text:'Phương pháp nhiệt luyện không dùng điều chế kim loại nào sau đây?',opts:['Sắt (Fe).','Potassium (K).','Copper (Cu).','Thiếc (Sn).'],correct:1},
+{id:58,type:'mcq',text:'Phương pháp nào được sử dụng để tách Mg từ MgCl₂?',opts:['Nhiệt luyện.','Thuỷ luyện.','Điện phân.','Lọc.'],correct:2},
+{id:59,type:'mcq',text:'Phương pháp thủy luyện không dùng điều chế kim loại nào sau đây?',opts:['Sodium (Na).','Gold (Au).','Copper (Cu).','Hg (Mercury).'],correct:0},
+{id:60,type:'mcq',text:'Phương pháp thủy luyện không dùng điều chế kim loại nào sau đây?',opts:['Gold (Au).','Potassium (K).','Copper (Cu).','Hg (Mercury).'],correct:1},
+{id:61,type:'mcq',text:'Tách kim loại magnesium từ magnesium carbonate theo sơ đồ: MgCO₃ →(1) dung dịch X →(2) rắn X →(3) Mg. Các quá trình (1), (2), (3) lần lượt là',opts:['tác dụng với dung dịch HCl, cô cạn, điện phân nóng chảy.','tác dụng với dung dịch HCl, điện phân dung dịch, tác dụng CO ở nhiệt độ cao.','tác dụng với dung dịch HCl, cô cạn, tác dụng CO ở nhiệt độ cao.','tác dụng với dung dịch H₂SO₄, cô cạn, tác dụng CO ở nhiệt độ cao.'],correct:0},
+{id:70,type:'mcq',text:'Tái chế kim loại không giúp',opts:['tăng lượng rác thải chôn lấp.','tiết kiệm tài nguyên thiên nhiên.','tiết kiệm năng lượng.','cung cấp việc làm cho người lao động.'],correct:0},
+{id:71,type:'mcq',text:'Khai thác quặng nguyên liệu trong sản xuất kim loại có thể gây ra',opts:['tiết kiệm chi phí sản xuất kim loại.','ô nhiễm không khí, nước và đất.','giảm lượng carbon dioxide.','giảm lượng rác thải chôn lấp.'],correct:1},
+{id:72,type:'mcq',text:'Phế liệu thường được cắt nghiền thành vụn nhỏ nhằm',opts:['loại bỏ tạp chất.','phân loại kim loại quý.','giảm thời gian đúc kim loại.','giảm thể tích khi cho vào lò nung, giúp nấu chảy nhanh hơn.'],correct:3},
+{id:73,type:'mcq',text:'Đa số các làng nghề tái chế kim loại thủ công không có biện pháp hiệu quả để',opts:['thuê nhân công thực hiện các quy trình nguy hiểm.','tạo sản phẩm dễ vỡ.','nâng cao chất lượng lao động.','xử lí nước thải, khí thải, rác thải.'],correct:3},
+{id:74,type:'mcq',text:'Gang là hợp kim của',opts:['Fe và C.','Fe và Cu.','Cu và C.','Fe và Al.'],correct:0},
+{id:75,type:'mcq',text:'Thép là hợp kim của Fe và C, trong đó C chiếm',opts:['khoảng từ 2% − 5% về khối lượng.','dưới 2% về khối lượng.','khoảng từ 1% − 3% về khối lượng.','dưới 3% về khối lượng.'],correct:1},
+{id:76,type:'mcq',text:'Thép tấm, xây dựng nhà cửa, vật dụng trong đời sống,... là',opts:['thép carbon.','thép manganese.','thép không gỉ.','thép đặc biệt.'],correct:0},
+{id:77,type:'mcq',text:'Hợp kim dural (duralumin), với thành phần chính là',opts:['Al, Cu và một số nguyên tố khác như Mg, Mn, Fe, Si, ...','Al, C và một số nguyên tố khác như Mg, Mn, ...','Fe, Cu và một số nguyên tố khác như C, Si, ...','Al, Fe, C.'],correct:0},
+{id:79,type:'mcq',text:'Nguyên nhân chủ yếu làm cho hợp kim cứng hơn các kim loại thành phần là do',opts:['hợp kim chứa các nguyên tử của các nguyên tố khác nhau làm cho các lớp tinh thể kim loại trong hợp kim khó trượt lên nhau.','hợp kim chứa các kim loại pha trộn cứng hơn kim loại cơ bản.','trong hợp kim, các nguyên tố khác nhau tạo nên hợp chất hoá học.','hợp kim được chế tạo ở nhiệt độ cao làm cho hợp kim cứng hơn kim loại nguyên chất.'],correct:0},
+{id:80,type:'mcq',text:'Nhôm nguyên chất là kim loại nhẹ nhưng không được sử dụng để chế tạo thân vỏ máy bay là do',opts:['nhôm kim loại giòn.','nhôm bị ăn mòn dễ dàng.','nhôm mềm, không phù hợp làm thân vỏ máy bay.','nhôm dẫn điện.'],correct:2},
+{id:81,type:'mcq',text:'Hợp kim là',opts:['một kim loại tinh khiết.','hỗn hợp các kim loại có thành phần tuỳ ý.','hỗn hợp của kim loại nền với kim loại khác hoặc phi kim, có thành phần xác định.','hỗn hợp hai phi kim.'],correct:2},
+{id:82,type:'mcq',text:'Hợp kim là vật liệu kim loại chứa một kim loại cơ bản với',opts:['một số kim loại khác hoặc phi kim.','một số oxide của kim loại đó.','một số oxide kim loại khác hoặc phi kim.','một số phi kim và oxide của phi kim đó.'],correct:0},
+{id:83,type:'mcq',text:'Chọn phát biểu đúng nhất trong số các phát biểu sau.',opts:['Hợp kim là hỗn hợp các kim loại.','Hợp kim là hỗn hợp các phi kim.','Hợp kim là hỗn hợp của một kim loại cơ bản và phi kim hoặc kim loại khác.','Hợp kim là kim loại nguyên chất được chế tạo thành các vật dụng hoặc chi tiết máy có cấu trúc khác nhau.'],correct:2},
+{id:84,type:'mcq',text:'Nguyên nhân chủ yếu làm cho hợp kim cứng hơn các kim loại thành phần là do',opts:['hợp kim chứa các nguyên tử của các nguyên tố khác nhau làm cho các lớp tinh thể kim loại trong hợp kim khó trượt lên nhau.','hợp kim chứa các kim loại pha trộn cứng hơn kim loại cơ bản.','trong hợp kim, các nguyên tố khác nhau tạo nên hợp chất hoá học.','hợp kim được chế tạo ở nhiệt độ cao làm cho hợp kim cứng hơn kim loại nguyên chất.'],correct:0},
+{id:85,type:'mcq',text:'Đồng đỏ hay đồng thiếc là một hợp kim của',opts:['đồng và nickel.','đồng và sắt.','đồng và thiếc.','đồng và aluminium.'],correct:2},
+{id:86,type:'mcq',text:'Đồng thau là một hợp kim của',opts:['Đồng và thiếc.','Đồng và nickel.','Đồng và aluminium.','Đồng và kẽm.'],correct:3},
+{id:87,type:'mcq',text:'Chất hay hỗn hợp chất nào sau đây không phải là hợp kim?',opts:['Thép.','Đồng.','Đồng thau.','Đồng thiếc.'],correct:1},
+{id:88,type:'mcq',text:'Thêm chromium vào thép thì tính chất nào sau đây được tăng cường?',opts:['Chống ăn mòn.','Tính dẫn điện.','Tính chất từ.','Tính dễ kéo sợi.'],correct:0},
+{id:89,type:'mcq',text:'Duralumin là hợp kim của nhôm có thành phần chính là',opts:['nhôm và đồng.','nhôm và sắt.','nhôm và carbon.','nhôm và thuỷ ngân.'],correct:0},
+{id:90,type:'mcq',text:'Hợp kim nào sau đây được sử dụng để làm cấu trúc thân vỏ máy bay?',opts:['Duralumin.','Đồng thau (Brass).','Đồng thiếc (Bronze).','Manganin.'],correct:0},
+{id:91,type:'mcq',text:'Loại thép nào sau đây được sử dụng để làm dụng cụ y tế?',opts:['Thép có hàm lượng carbon cao.','Thép có hàm lượng carbon thấp.','Thép không gỉ.','Thép silicon.'],correct:2},
+{id:92,type:'mcq',text:'Ứng dụng nào sau đây không phải là ứng dụng của đồng thau?',opts:['Làm thiết bị dẫn điện.','Làm dụng cụ nấu ăn.','Làm thân vỏ máy bay.','Làm nhạc cụ.'],correct:2},
+{id:93,type:'mcq',text:'Trường hợp nào sau đây đã sử dụng phương pháp điện hoá để chống ăn mòn kim loại?',opts:['Mạ vàng lên quai đồng hồ.','Bôi dầu mỡ lên xích xe đạp.','Gắn tấm kẽm lên mặt ngoài vỏ tàu biển.','Sơn kín bề mặt khung cửa thép.'],correct:2},
+{id:94,type:'mcq',text:'Trường hợp nào sau đây không xảy ra sự ăn mòn kim loại?',opts:['Tàu đánh cá làm bằng thép bị hoen gỉ sau thời gian đi biển về.','Trống đồng bị chuyển màu xanh khi để lâu ngày trong không khí ẩm.','Vòng tay làm bằng bạc kim loại bị hoá đen khi sử dụng lâu ngày.','Nấu chảy vàng để đúc khuôn khi chế tác vàng trang sức.'],correct:3},
+{id:95,type:'mcq',text:'Phát biểu nào dưới đây không đúng?',opts:['Tính chất hóa học đặc trưng của kim loại là tính khử.','Bản chất của ăn mòn kim loại là quá trình oxi hóa - khử.','Ăn mòn hóa học phát sinh dòng điện.','Nguyên tắc chung để điều chế kim loại là khử ion kim loại thành nguyên tử kim loại.'],correct:2},
+{id:96,type:'mcq',text:'Thí nghiệm nào sau đây không xảy ra ăn mòn điện hoá?',opts:['Đốt cháy dây sắt trong không khí khô.','Cho hợp kim Fe - Cu vào dung dịch CuSO₄.','Đặt mẩu gang lâu ngày trong không khí ẩm.','Cho kim loại Fe vào dung dịch AgNO₃.'],correct:0},
+{id:97,type:'mcq',text:'Khi vật bằng gang, thép (hợp kim Fe-C) bị ăn mòn điện hoá trong không khí ẩm, nhận định nào sau đây đúng?',opts:['Tinh thể carbon là anode, xảy ra quá trình oxygen hoá.','Tinh thể sắt là anode, xảy ra quá trình oxygen hoá.','Tinh thể carbon là cathode, xảy ra quá trình oxygen hoá.','Tinh thể sắt là anode, xảy ra quá trình khử.'],correct:1},
+{id:98,type:'mcq',text:'Nếu vật làm bằng hợp kim Fe-Zn bị ăn mòn điện hoá thì trong quá trình ăn mòn',opts:['sắt đóng vai trò cathode và bị oxygen hoá.','zinc đóng vai trò cathode và bị oxygen hoá.','zinc đóng vai trò anode và bị oxygen hoá.','sắt đóng vai trò anode và bị oxygen hoá.'],correct:2},
+{id:99,type:'mcq',text:'Để bảo vệ các tàu thép ngoài việc sơn bảo vệ, người ta còn gắn vào vỏ tàu một số tấm kim loại. Tấm kim loại đó là',opts:['thiếc.','copper.','lead.','zinc.'],correct:3},
+{id:100,type:'mcq',text:'Người ta gắn tấm Zn vào vỏ ngoài của tàu thủy ở phần chìm trong nước biển để',opts:['Chống ăn mòn kim loại bằng phương pháp điện hóa.','Chống ăn mòn kim loại bằng phương pháp cách li kim loại với môi trường.','Vỏ tàu được chắc hơn.','Chống ăn mòn bằng cách dùng chất chống ăn mòn.'],correct:0},
+{id:101,type:'mcq',text:'Ở thí nghiệm nào sau đây Fe chỉ bị ăn mòn hóa học?',opts:['Cho Fe vào dung dịch AgNO₃.','Đốt cháy dây sắt trong không khí khô.','Cho hợp kim Fe-Cu vào dung dịch CuSO₄.','Để mẫu gang lâu ngày trong không khí ẩm.'],correct:1},
+{id:102,type:'mcq',text:'Thực hiện các thí nghiệm: (1) Thả đinh sắt vào dung dịch HCl. (2) Thả đinh sắt vào dung dịch FeCl₃. (3) Thả đinh sắt vào dung dịch Cu(NO₃)₂. (4) Đốt đinh sắt trong bình kín chứa đầy khí O₂. (5) Nối một dây nickel với một dây sắt rồi để trong không khí ẩm. (6) Thả đinh sắt vào dung dịch chứa đồng thời CuSO₄ và H₂SO₄ loãng. Số thí nghiệm mà sắt bị ăn mòn điện hoá là',opts:['2','3','4','5'],correct:1},
+{id:103,type:'mcq',text:'Tiến hành các thí nghiệm: (a) Nhúng thanh đồng nguyên chất vào dung dịch FeCl₃. (b) Cắt miếng sắt tây (sắt tráng thiếc), để trong không khí ẩm. (c) Nhúng thanh zinc (kẽm) vào dung dịch H₂SO₄ loãng có nhỏ vài giọt dung dịch CuSO₄. (d) Quấn sợi dây đồng vào đinh sắt rồi nhúng vào cốc nước muối. Số thí nghiệm chỉ xảy ra ăn mòn hóa học là',opts:['2','3','4','1'],correct:3},
+{id:115,type:'mcq',text:'Cho các phát biểu: (1) Miếng vỏ đồ hộp bằng sắt tây bị xây xát, để trong không khí ẩm thì thiếc sẽ bị ăn mòn trước. (2) Nối thanh kẽm với vỏ tàu thuỷ bằng thép thì vỏ tàu thuỷ được bảo vệ. (3) Để đồ vật bằng thép ra ngoài không khí ẩm thì đồ vật đó bị ăn mòn điện hoá. (4) Các thiết bị máy móc bằng kim loại tiếp xúc với hơi nước ở nhiệt độ cao có khả năng bị ăn mòn hoá học. Số phát biểu đúng là bao nhiêu?',opts:['2','3','4','1'],correct:1},
+{id:116,type:'mcq',text:'Những phát biểu nào sau đây là đúng khi nói về sự ăn mòn của gang, thép trong không khí ẩm? (1) Dạng ăn mòn hoá học là chủ yếu. (2) Carbon bị khử tại cathode. (3) Oxygen đóng vai trò là chất oxi hoá. (4) Tại anode, Fe bị oxi hoá thành Fe²⁺. (5) Carbon đóng vai trò là cực âm (anode), sắt là cực dương (cathode). Số phát biểu đúng là bao nhiêu?',opts:['2','3','4','1'],correct:0},
+{id:117,type:'mcq',text:'Để bảo vệ vỏ tàu biển làm bằng thép, người ta hàn những khối kẽm lên mặt ngoài của vỏ tàu. Cho các phát biểu: (1) Có pin điện Zn–Fe; Zn là anode, Fe là cathode. Do đó, khối kẽm bị ăn mòn trước, vỏ tàu được bảo vệ. (2) Có pin điện Zn–Fe; Zn là cathode, Fe là anode. Do đó, khối kẽm bị ăn mòn trước, vỏ tàu được bảo vệ. (3) Fe được bảo vệ bề mặt bởi những khối kẽm. (4) Có pin điện Zn–Fe; vỏ tàu biển được bảo vệ, Zn bị ăn mòn hoá học thay cho Fe. Số phát biểu đúng là bao nhiêu?',opts:['2','3','4','1'],correct:3},
+{id:118,type:'mcq',text:'Phát biểu nào sau đây là đúng? (1) Ăn mòn kim loại là sự phá hủy kim loại hoặc hợp kim do tác dụng của các chất trong môi trường. (2) Phản ứng xảy ra trong quá trình ăn mòn kim loại thuộc loại phản ứng oxi hóa – khử. (3) Ăn mòn kim loại có hai dạng chính là ăn mòn hóa học và ăn mòn điện hóa học. (4) Để lâu miếng gang trong không khí ẩm chỉ có xảy ra quá trình ăn mòn hóa học. Số phát biểu đúng là bao nhiêu?',opts:['2','3','4','1'],correct:1},
+{id:119,type:'mcq',text:'Theo chiều tăng dần của điện tích hạt nhân nguyên tử, sự biến đổi tính chất của các nguyên tố nhóm IA nào sau đây đúng?',opts:['Bán kính nguyên tử giảm dần.','Nhiệt độ nóng chảy tăng dần.','Độ cứng giảm dần.','Khối lượng riêng của đơn chất giảm dần.'],correct:2},
+{id:120,type:'mcq',text:'Khi so sánh kim loại nhóm IA với các nguyên tố khác trong cùng chu kì, nhận định nào sau đây không đúng?',opts:['Có tính khử mạnh nhất.','Có thế điện cực chuẩn âm nhất.','Có bán kính nguyên tử lớn nhất.','Có liên kết kim loại mạnh nhất.'],correct:3},
+{id:121,type:'mcq',text:'Nhiệt độ nóng chảy của các kim loại nhóm IA từ Li đến Cs biến đổi như thế nào?',opts:['Tăng dần.','Không đổi.','Không có quy luật.','Giảm dần.'],correct:3},
+{id:122,type:'mcq',text:'Nhiệt độ sôi của các kim loại nhóm IA từ Li đến Cs biến đổi như thế nào?',opts:['Tăng dần.','Không đổi.','Không có quy luật.','Giảm dần.'],correct:3},
+{id:123,type:'mcq',text:'Cho dãy các kim loại kiềm: Na, K, Rb, Cs. Kim loại trong dãy có nhiệt độ nóng chảy thấp nhất là',opts:['Na.','Cs.','K.','Rb.'],correct:1},
+{id:124,type:'mcq',text:'Cho dãy các kim loại: Na, Cu, Al, Cr. Kim loại mềm nhất trong dãy là',opts:['Na.','Cr.','Cu.','Al.'],correct:0},
+{id:125,type:'mcq',text:'Trong nhóm IA, nhiệt độ nóng chảy của các kim loại từ lithium đến caesium biến đổi theo xu hướng nào?',opts:['Tăng dần.','Không thay đổi.','Không theo quy luật.','Giảm dần.'],correct:3},
+{id:126,type:'mcq',text:'Chất nào sau đây tan tốt trong nước?',opts:['Na₂O.','FeO.','CuO.','ZnO.'],correct:0},
+{id:127,type:'mcq',text:'Chất nào sau đây tan tốt trong nước?',opts:['K₂O.','FeO.','CuO.','MgO.'],correct:0},
+{id:128,type:'mcq',text:'Chất nào sau đây không tan trong nước?',opts:['Na₂O.','K₂O.','NaOH.','MgO.'],correct:3},
+{id:129,type:'mcq',text:'Chất nào sau đây tan tốt trong nước?',opts:['NaOH.','Fe(OH)₂.','Cu(OH)₂.','Mg(OH)₂.'],correct:0},
+{id:130,type:'mcq',text:'Chất nào sau đây không tan trong nước?',opts:['NaOH.','FeO.','KOH.','K₂CO₃.'],correct:1},
+{id:131,type:'mcq',text:'Chất nào sau đây không tan trong nước?',opts:['Na₂CO₃.','FeO.','KOH.','K₂CO₃.'],correct:1},
+{id:135,type:'mcq',text:'Kim loại kiềm thuộc loại kim loại nhẹ và có khối lượng riêng nhỏ. Các phát biểu: (1) Liên kết kim loại trong mạng tinh thể kim loại kiềm bền vững. (2) Kim loại kiềm có bán kính nguyên tử lớn. (3) Kim loại kiềm có thế điện cực chuẩn âm. (4) Nguyên tử kim loại kiềm chỉ có một electron hoá trị ở lớp ngoài cùng. Có bao nhiêu phát biểu đúng?',opts:['2','3','4','1'],correct:3},
+{id:136,type:'mcq',text:'Kim loại kiềm có độ cứng thấp, rất mềm. Các phát biểu: (1) Mạng tinh thể kim loại kiềm có liên kết kim loại yếu. (2) Kim loại kiềm có giá trị thế điện cực chuẩn âm. (3) Kim loại kiềm có cấu trúc tinh thể đặc khít. (4) Kim loại kiềm tan tốt trong nước. Có bao nhiêu phát biểu đúng?',opts:['2','3','4','1'],correct:0},
+{id:139,type:'mcq',text:'Khi cho Li vào nước thì Li sẽ',opts:['nổi trên mặt nước.','nóng chảy thành hạt cầu và nổi trên mặt nước.','tự bùng cháy.','đứng im và chìm xuống mặt nước.'],correct:0},
+{id:140,type:'mcq',text:'Khi cho Na vào nước thì Na sẽ',opts:['nổi trên mặt nước.','nóng chảy thành hạt cầu và nổi trên mặt nước.','tự bùng cháy.','đứng im và chìm xuống mặt nước.'],correct:1},
+{id:141,type:'mcq',text:'Khi cho K vào nước thì K sẽ',opts:['nổi trên mặt nước.','nóng chảy thành hạt cầu và nổi trên mặt nước.','tự bùng cháy.','đứng im và chìm xuống mặt nước.'],correct:2},
+{id:142,type:'mcq',text:'Khi cho kim loại nhóm Li phản ứng với chlorine thì kim loại Li',opts:['cần đun nhẹ.','bốc cháy mạnh trong khí chlorine.','không phản ứng cả khi đun nóng.','cần đun nóng ở nhiệt độ cao và có xúc tác.'],correct:0},
+{id:143,type:'mcq',text:'Cho các kim loại: Li, Na, K, Rb. Kim loại phản ứng với H₂O mạnh nhất là',opts:['Li.','Na.','K.','Rb.'],correct:3},
+{id:144,type:'mcq',text:'Cho các kim loại: Rb, Na, K, Cs. Kim loại phản ứng với H₂O mạnh nhất là',opts:['Cs.','Na.','K.','Rb.'],correct:0},
+{id:145,type:'mcq',text:'Xét phản ứng: 2Na(s) + Cl₂(g) → 2NaCl(s); ΔH°= −882,2 kJ. Các phát biểu: (1) Phản ứng có sự tỏa nhiệt vào môi trường. (2) Nhiệt tạo thành chuẩn của NaCl(s) là −411,1 kJ/mol. (3) Phản ứng dùng để sản xuất NaCl trong công nghiệp. (4) Na là chất oxi hóa, Cl₂ là chất khử. Số phát biểu đúng là',opts:['1','2','3','4'],correct:1},
+{id:146,type:'mcq',text:'Thực hiện thí nghiệm đốt cháy kim loại kiềm (M) trong khí oxygen. Các phát biểu: (1) Các kim loại bốc cháy với mức độ tăng dần: Li, Na và K. (2) Kim loại K phản ứng cháy chậm nhất. (3) Các thí nghiệm xảy ra theo: 4M + O₂ → 2M₂O. (4) Lấy các chất rắn thu được sau khi đốt cho vào cốc nước, thấy các chất rắn đều không tan trong nước. Số phát biểu đúng là',opts:['1','2','3','4'],correct:1},
+{id:147,type:'mcq',text:'Dùng panh lấy các mẩu kim loại (Li, Na hoặc K) cho vào chậu thuỷ tinh đã chứa khoảng 1/3 thể tích nước. Thêm 2–3 giọt dung dịch phenolphthalein vào chậu sau khi kim loại tan hết. Các phát biểu: (1) Các dung dịch thu được sau phản ứng đều có màu hồng. (2) Trong nước, potassium tan nhanh hơn so với sodium, sodium tan nhanh hơn so với lithium. (3) Các cặp oxi hoá–khử M⁺/M đều có giá trị thế điện cực chuẩn lớn hơn giá trị thế điện cực chuẩn của cặp 2H₂O/H₂+2OH⁻. (4) Kết quả thí nghiệm cho kết luận tính khử của các kim loại tăng dần theo dãy K, Na, Li. Số phát biểu đúng là',opts:['1','2','3','4'],correct:1},
+{id:148,type:'mcq',text:'Thực hiện thí nghiệm cho kim loại kiềm tác dụng với nước. Các phát biểu: (1) Mẩu kim loại Li chuyển động trên mặt nước chậm nhất, có khí thoát ra. (2) Mẩu kim loại Na chuyển động nhanh trên mặt nước, tạo thành khối cầu và có khí thoát ra. (3) Mẩu kim loại K chuyển động nhanh trên mặt nước, kèm theo cháy mạnh và có khí thoát ra. (4) Cho mảnh giấy quỳ tím vào mỗi dung dịch sau phản ứng, thấy quỳ tím chuyển màu hồng. Số phát biểu đúng là',opts:['1','2','3','4'],correct:2},
+{id:149,type:'mcq',text:'Soda được sản xuất theo phương pháp Solvay. Các phát biểu: (1) Phản ứng (1) cho thấy H₂CO₃ có tính acid mạnh hơn dung dịch HCl. (2) Muối sodium hydrogencarbonate ít tan trong nước và kém bền khi bị nung nóng. (3) Phản ứng (3) nhằm thu hồi và tái sử dụng NH₃. (4) Trong phản ứng (2) khối lượng chất rắn giảm 45% sau khi nung. Số phát biểu đúng là',opts:['1','2','3','4'],correct:1},
+{id:150,type:'mcq',text:'Dựa vào nhiệt tạo thành của Na₂CO₃(s), NaHCO₃(s), Na₂O(s), CO₂(g), H₂O(l). Các phát biểu: (1) Quá trình hình thành muối NaHCO₃ từ các đơn chất thuận lợi về năng lượng hơn so với Na₂CO₃. (2) ΔH° của phản ứng 2NaHCO₃(s) → Na₂CO₃(s) + H₂O(l) + CO₂(g) là −91,28 kJ. (3) Phản ứng Na₂CO₃(s) → Na₂O(s) + CO₂(g) không diễn ra ở điều kiện thường, phù hợp với biến thiên enthalpy chuẩn của phản ứng khá dương. (4) Na₂CO₃ bền với nhiệt hơn NaHCO₃. Số phát biểu đúng là',opts:['1','2','3','4'],correct:1},
+{id:155,type:'mcq',text:'Để tạo màu vàng cho pháo hoa, thường người ta sẽ dùng muối nào?',opts:['lithium carbonate.','sodium nitrate.','sodium hydroxide.','potassium hydroxide.'],correct:1},
+{id:156,type:'mcq',text:'Muối lithium cháy cho ngọn lửa màu',opts:['đỏ tía.','vàng.','tím nhạt.','xanh.'],correct:0},
+{id:157,type:'mcq',text:'Muối sodium cháy cho ngọn lửa màu',opts:['đỏ tía.','vàng.','tím nhạt.','xanh.'],correct:1},
+{id:158,type:'mcq',text:'Muối Na₂SO₄ cháy cho ngọn lửa màu',opts:['đỏ tía.','vàng.','tím nhạt.','xanh.'],correct:1},
+{id:159,type:'mcq',text:'Muối KNO₃ cháy cho ngọn lửa màu',opts:['đỏ tía.','vàng.','tím nhạt.','xanh.'],correct:2},
+// TRUE/FALSE
+{id:38,type:'tf',text:'Tiến hành thí nghiệm: Bước 1. Cho vào 3 ống nghiệm, mỗi ống 2 mL dung dịch H₂SO₄ 0,5 M. Bước 2. Cho 3 lá kim loại có kích thước như nhau gồm lá nhôm (Al) vào ống (1), lá sắt (Fe) vào ống (2) và lá đồng (Cu) vào ống (3). Biết: E°(Al³⁺/Al) = −1,676 V; E°(Fe²⁺/Fe) = −0,44 V; E°(Cu²⁺/Cu) = +0,34 V.',subs:[{key:'a',text:'Ở bước 2, ở cả ba ống nghiệm đều có khí thoát ra.',correct:false},{key:'b',text:'Tốc độ thoát khí ở ống (1) nhanh hơn ống (2).',correct:true},{key:'c',text:'Nếu thay H₂SO₄ loãng bằng H₂SO₄ đặc thì hiện tượng ở bước 2 sẽ không đổi.',correct:false},{key:'d',text:'Ở bước 2, nếu thêm tiếp 2 mL dung dịch H₂SO₄ 0,5 M vào cả 3 ống thì tốc độ thoát khí ở cả ba ống sẽ tăng.',correct:true}]},
+{id:39,type:'tf',text:'Đồng (Cu) là kim loại có tính khử yếu, không tan trong dung dịch H₂SO₄ loãng, nhưng tan được trong dung dịch H₂SO₄ đặc, nóng hoặc trong dung dịch H₂SO₄ loãng khi có mặt của O₂: Cu + 2H₂SO₄ đặc, nóng → CuSO₄ + SO₂ + 2H₂O (1); 2Cu + 2H₂SO₄ + O₂ → 2CuSO₄ + 2H₂O (2).',subs:[{key:'a',text:'Trong hai phản ứng trên, H₂SO₄ đều đóng vai trò là chất oxi hoá.',correct:false},{key:'b',text:'Cùng một lượng CuSO₄ tạo ra thì phản ứng (1) tiêu tốn H₂SO₄ nhiều hơn phản ứng (2).',correct:true},{key:'c',text:'Do có giá trị thế điện cực chuẩn dương nên Cu tác dụng được với dung dịch H₂SO₄ loãng ở (2).',correct:false},{key:'d',text:'Từ phản ứng (2) chứng tỏ E°(Cu²⁺/Cu) < E°(O₂+4H⁺/2H₂O).',correct:true}]},
+{id:62,type:'tf',text:'Thả một đinh sắt nặng m₁ gam đã được đánh sạch bề mặt vào cốc chứa dung dịch copper(II) sulfate màu xanh. Sau một thời gian thấy toàn bộ lượng đồng sinh ra bám vào "đinh sắt". Lấy "đinh sắt" ra khỏi cốc dung dịch, sấy khô, đem cân được m₂ gam.',subs:[{key:'a',text:'Phản ứng diễn ra là: 2Fe(s) + 3Cu²⁺(aq) → 2Fe³⁺(aq) + 3Cu(s).',correct:false},{key:'b',text:'Màu xanh của dung dịch copper(II) sulfate nhạt dần.',correct:true},{key:'c',text:'Nếu thay đinh sắt ban đầu bằng thanh kẽm thì màu xanh của dung dịch không thay đổi.',correct:false},{key:'d',text:'Nếu m₂ lớn hơn m₁ là 3,2 thì có 3,2 gam Cu bám vào "đinh sắt".',correct:false}]},
+{id:63,type:'tf',text:'Cho sơ đồ phản ứng: Quặng pyrite →(O₂,t°) Fe₂O₃ →(CO,t°) Fe',subs:[{key:'a',text:'Thành phần chính của quặng pyrite là FeCO₃.',correct:false},{key:'b',text:'Quá trình trên điều chế Fe bằng phương pháp nhiệt luyện.',correct:true},{key:'c',text:'Từ 1 mol Fe₂O₃ điều chế được tối đa 1 mol Fe.',correct:false},{key:'d',text:'Trong các phản ứng trên, O₂ là chất oxi hóa, CO là chất khử.',correct:true}]},
+{id:64,type:'tf',text:'Trong công nghiệp, kẽm kim loại được sản xuất từ quặng zinc blende theo sơ đồ: Muối ZnS →(O₂,t°) Oxide X →(C,t°) Kim loại Zn',subs:[{key:'a',text:'Kim loại Zn được điều chế bằng phương pháp nhiệt luyện.',correct:true},{key:'b',text:'Oxide X có công thức hóa học là ZnO.',correct:true},{key:'c',text:'Các phản ứng đều xảy ra quá trình khử ion Zn²⁺ thành Zn.',correct:false},{key:'d',text:'Để sản xuất được 1,3 tấn kẽm thì lượng ZnS cần dùng tối thiểu là 5 tấn.',correct:false}]},
+{id:65,type:'tf',text:'Trong công nghiệp, nhôm được sản xuất bằng cách điện phân nóng chảy hỗn hợp alumina (Al₂O₃) và cryolite (Na₃AlF₆) còn gọi là quy trình Hall-Héroult: 2Al₂O₃(l) → 4Al(l) + 3O₂(g). Nhiệt độ nóng chảy của hỗn hợp alumina và cryolite khoảng 950°C.',subs:[{key:'a',text:'Nhôm kim loại được tách ra tại cathode.',correct:true},{key:'b',text:'Cryolite được thêm vào bể điện phân giúp tiết kiệm năng lượng, giảm chi phí sản xuất.',correct:true},{key:'c',text:'Bên cạnh nhôm, oxygen tinh khiết cũng có thể thu được trực tiếp từ quy trình này.',correct:false},{key:'d',text:'Vì anode và cathode đều làm bằng graphite, nên nếu đổi chiều dòng điện thì quy trình điện phân vẫn diễn ra bình thường.',correct:false}]},
+{id:66,type:'tf',text:'Trong công nghiệp, kẽm được tách từ quặng zinc blende theo hai giai đoạn: (1) 2ZnS(s) + 3O₂(g) →(t°) 2ZnO(s) + 2SO₂(g). (2) ZnO(s) + C(s) →(t°) Zn(g) + CO(g).',subs:[{key:'a',text:'Quặng zinc blende có thành phần chính là ZnCO₃.',correct:false},{key:'b',text:'Ở phản ứng (2), zinc được tạo thành ở thể hơi.',correct:true},{key:'c',text:'Ở phản ứng (2), ZnO là chất oxi hoá, C là chất khử.',correct:true},{key:'d',text:'Ở phản ứng (1), mỗi phân tử ZnS nhường 4 electron.',correct:false}]},
+{id:67,type:'tf',text:'Kim loại vàng tồn tại trong tự nhiên dưới dạng đơn chất. Người ta tách vàng bằng các bước: Giai đoạn 1: 4Au(s) + 8KCN(aq) + O₂(g) + 2H₂O(l) → 4K[Au(CN)₂](aq) + 4KOH(aq). Giai đoạn 2: 2K[Au(CN)₂](aq) + Zn(s) → K₂[Zn(CN)₄](aq) + 2Au(s).',subs:[{key:'a',text:'Ở giai đoạn 1 nghiền nhỏ quặng để phản ứng xảy ra nhanh hơn.',correct:true},{key:'b',text:'Ở giai đoạn 2, người ta sử dụng phương pháp nhiệt luyện để tách kim loại bạc ra khỏi phức chất.',correct:false},{key:'c',text:'Trong công nghiệp, phương pháp trên thường được dùng để điều chế các kim loại quý như Au, Ag.',correct:true},{key:'d',text:'Nếu dùng 13 kg KCN thì sau các giai đoạn sẽ tách được 18,7 kg vàng.',correct:false}]},
+{id:68,type:'tf',text:'Để tái chế nhôm, người ta sử dụng phế liệu kim loại như vỏ của các lon, hộp chứa nước giải khát hay thực phẩm. Phế liệu được cắt, băm nhỏ rồi cho vào lò nung đến khi chảy lỏng.',subs:[{key:'a',text:'Nhôm thu được sau tái chế có độ tinh khiết thấp hơn nhôm nguyên sinh.',correct:true},{key:'b',text:'Có thể sử dụng nhôm tái chế theo quy trình trên để tạo dụng cụ nhà bếp, y tế...',correct:false},{key:'c',text:'Giai đoạn cắt, băm nhỏ phế liệu nhôm trước khi nung chảy giúp giảm bớt thể tích và tiết kiệm nhiên liệu đốt nung nóng chảy.',correct:true},{key:'d',text:'Tái chế nhôm phế liệu giúp tiết kiệm nguồn tài nguyên thiên nhiên, giảm thiểu sự khai thác quặng bauxite, làm giảm tác động tiêu cực đến môi trường.',correct:true}]},
+{id:69,type:'tf',text:'Sodium chủ yếu được sử dụng trong sản xuất hợp kim, pin và tổng hợp hữu cơ. Trong công nghiệp, sodium thường được sản xuất theo quy trình Downs: điện phân nóng chảy NaCl với CaCl₂ để giảm nhiệt độ nóng chảy của NaCl (từ 801°C xuống khoảng 600°C).',subs:[{key:'a',text:'Ở điện cực anode xảy ra quá trình oxi hóa: Na⁺ + 1e → Na.',correct:false},{key:'b',text:'Một nhà máy sản xuất Na sử dụng 150 bể thì khối lượng Na sản xuất được trong 30 ngày là 900 tấn.',correct:true},{key:'c',text:'Trong quá trình điện phân nóng chảy NaCl, thêm CaCl₂ vào giúp giảm tiêu hao điện năng nhờ giảm nhiệt độ nóng chảy và tăng độ dẫn điện.',correct:true},{key:'d',text:'Clorine thu được sau khi điện phân, được dùng để tổng hợp hydro chloric acid, tổng hợp các chất hữu cơ chứa chlorine.',correct:true}]},
+{id:78,type:'tf',text:'Để lợp nhà, các tấm tôn (thép mỏng mạ kẽm) được gắn với nhau bởi các đinh thép. Theo thời gian, các tấm tôn bị ăn mòn. Cho các định sau đây: (1) Vị trí đóng đinh thép dễ xảy ra ăn mòn hơn các vị trí khác. (2) Tấm tôn bị ăn mòn từ trong ra ngoài do thép bị ăn mòn trước kẽm. (3) Sắt trong tấm tôn không bị ăn mòn theo thời gian. (4) Lớp tráng kẽm bị ăn mòn trước. Nhận định đúng là',subs:[{key:'(1),(2)',text:'Phương án (1) và (2) đúng',correct:false},{key:'(1),(4)',text:'Phương án (1) và (4) đúng',correct:true},{key:'(2),(3)',text:'Phương án (2) và (3) đúng',correct:false},{key:'(1),(3),(4)',text:'Phương án (1), (3) và (4) đúng',correct:false}]},
+{id:104,type:'tf',text:'Phát biểu sau đây đúng hay sai khi nói về sự ăn mòn của gang, thép carbon trong không khí ẩm?',subs:[{key:'a',text:'Gang, thép carbon bị phá huỷ chủ yếu do ăn mòn điện hoá học.',correct:true},{key:'b',text:'Chất oxi hoá trong quá trình ăn mòn là oxygen trong không khí.',correct:true},{key:'c',text:'Khi để trong không khí ẩm, trên bề mặt gang và thép xuất hiện vô số pin điện hoá.',correct:true},{key:'d',text:'Các electron của sắt (iron) được chuyển trực tiếp cho oxygen trong không khí.',correct:false}]},
+{id:105,type:'tf',text:'Tiến hành thí nghiệm: Bước 1. Cho vào cốc thuỷ tinh 30 mL dung dịch H₂SO₄ 0,5 M. Bước 2. Cho một lá nhôm và một lá đồng vào cốc sao cho chúng không tiếp xúc với nhau. Để yên khoảng 1 phút. Bước 3. Dùng dây dẫn điện nối lá nhôm và lá đồng với một vôn kế. Biết: E°(Al³⁺/Al) = −1,676 V; E°(Cu²⁺/Cu) = +0,34 V.',subs:[{key:'a',text:'Ở bước 2, lá nhôm bị ăn mòn hoá học còn lá đồng không bị ăn mòn.',correct:true},{key:'b',text:'Ở bước 3, có sự tạo thành cặp pin điện hoá, trong đó lá nhôm là cathode và lá đồng là anode.',correct:false},{key:'c',text:'Ở bước 3, khí chỉ thoát ra ở bề mặt lá đồng, còn ở lá nhôm không có khí thoát ra.',correct:false},{key:'d',text:'Ở bước 3, kim vôn kế chỉ 1,336 V.',correct:false}]},
+{id:106,type:'tf',text:'Chuẩn bị hai dây thép sạch cùng loại có kích thước như nhau, hai cốc chứa cùng thể tích nước muối có nồng độ NaCl như nhau. Quấn một dây kẽm vào một dây thép rồi cho vào cốc (1), quấn dây đồng vào dây thép còn lại rồi cho vào cốc (2). Để yên vài ngày trong không khí.',subs:[{key:'a',text:'Ở cốc (1) xảy ra hiện ăn mòn điện hoá, ở cốc (2) không xảy ra ăn mòn kim loại.',correct:false},{key:'b',text:'Dây thép ở cốc (1) bị gỉ chậm hơn dây thép ở cốc (2).',correct:true},{key:'c',text:'Nếu thay cốc nước muối bằng cốc nước cất thì dây thép sẽ bị gỉ chậm hơn.',correct:true},{key:'d',text:'Dung dịch trong cốc (2) có màu xanh xuất hiện.',correct:false}]},
+{id:107,type:'tf',text:'Tiến hành thí nghiệm: Bước 1. Cho 3 mL dung dịch H₂SO₄ 1 M vào ống (1); 3 mL dung dịch H₂SO₄ 1 M và 2–3 giọt dung dịch CuSO₄ vào ống (2). Bước 2. Cho đồng thời vào hai ống mỗi ống một đinh sắt có kích thước như nhau đã được làm sạch bề mặt rồi để yên một thời gian.',subs:[{key:'a',text:'Ở bước 2, tốc độ thoát khí ở ống (1) và ống (2) là như nhau.',correct:false},{key:'b',text:'Ở bước 2, ống (1) xảy ra ăn mòn hoá học, ống (2) xảy ra ăn mòn điện hoá.',correct:true},{key:'c',text:'Ở bước 2, trong ống (2) có chất rắn màu đỏ cam bám lên bề mặt đinh sắt.',correct:true},{key:'d',text:'Nếu thay dung dịch CuSO₄ bằng MgSO₄ thì khí thoát ra ở ống (2) sẽ nhanh hơn ống (1).',correct:false}]},
+{id:108,type:'tf',text:'Tiến hành thí nghiệm: Bước 1. Cho 1 viên kẽm (Zn) vào ống nghiệm chứa 5 mL dung dịch H₂SO₄ 1 M. Để yên khoảng 2 phút. Bước 2. Sau bước 1, nhỏ tiếp 5 giọt dung dịch CuSO₄ 1 M vào ống nghiệm trên.',subs:[{key:'a',text:'Ở bước 1, viên kẽm tan và có khí không màu thoát ra.',correct:true},{key:'b',text:'Ở bước 2, xuất hiện chất rắn màu đỏ bám lên viên Zn.',correct:true},{key:'c',text:'Ở bước 2, tốc độ thoát khí tăng lên so với thời điểm cuối bước 1.',correct:true},{key:'d',text:'Ở bước 1, nếu thay dung dịch H₂SO₄ 1 M bằng dung dịch HCl 1 M thì tốc độ hoà tan Zn vẫn không đổi.',correct:false}]},
+{id:109,type:'tf',text:'Hãy cho biết các phát biểu sau đúng hay sai?',subs:[{key:'a',text:'Thép là hợp kim của iron chứa từ 2–5% khối lượng carbon.',correct:false},{key:'b',text:'Hợp kim có nhiều tính chất hóa học tương tự kim loại thành phần.',correct:true},{key:'c',text:'Hợp kim aluminium (dural) dùng làm vật liệu chế tạo máy bay, ô tô, tên lửa,...',correct:true},{key:'d',text:'Inox là hợp kim của aluminium.',correct:false}]},
+{id:110,type:'tf',text:'Hợp kim duralumin được sử dụng rộng rãi trong ngành công nghiệp chế tạo máy bay.',subs:[{key:'a',text:'Hợp kim duralumin là hợp kim của nhôm (aluminium).',correct:true},{key:'b',text:'Hợp kim duralumin có đặc điểm nhẹ, cứng, bền cơ học.',correct:true},{key:'c',text:'Hợp kim duralumin được sản xuất bằng cách nấu chảy quặng bauxite.',correct:false},{key:'d',text:'Hợp kim duralumin bền trong môi trường acid và môi trường kiềm.',correct:false}]},
+{id:111,type:'tf',text:'Phát biểu sau đây đúng hay sai khi nói về sự ăn mòn của gang, thép carbon trong không khí ẩm? (lần 2)',subs:[{key:'a',text:'Gang, thép carbon bị phá huỷ chủ yếu do ăn mòn điện hoá học.',correct:true},{key:'b',text:'Chất oxi hoá trong quá trình ăn mòn là oxygen trong không khí.',correct:true},{key:'c',text:'Khi để trong không khí ẩm, trên bề mặt gang và thép xuất hiện vô số pin điện hoá.',correct:true},{key:'d',text:'Các electron của sắt (iron) được chuyển trực tiếp cho oxygen trong không khí.',correct:false}]},
+{id:112,type:'tf',text:'Hãy tìm các phát biểu đúng, sai trong các phát biểu sau:',subs:[{key:'a',text:'Gang và thép là hai loại hợp kim của kim loại iron.',correct:true},{key:'b',text:'Inox hay còn gọi là thép không gỉ là hợp kim của iron với carbon, chromium, nickel,...',correct:true},{key:'c',text:'Hợp kim có tính dẫn điện tốt hơn kim loại thành phần.',correct:false},{key:'d',text:'Hàm lượng carbon trong gang cao hơn trong thép.',correct:true}]},
+{id:113,type:'tf',text:'Chuẩn bị hai dây thép sạch cùng loại có kích thước như nhau, hai cốc chứa cùng thể tích nước muối. Quấn một dây kẽm vào một dây thép rồi cho vào cốc (1), quấn dây đồng vào dây thép còn lại rồi cho vào cốc (2). Để yên vài ngày trong không khí. (lần 2)',subs:[{key:'a',text:'Ở cốc (1) xảy ra hiện ăn mòn điện hoá, ở cốc (2) không xảy ra ăn mòn kim loại.',correct:false},{key:'b',text:'Dây thép ở cốc (1) bị gỉ chậm hơn dây thép ở cốc (2).',correct:true},{key:'c',text:'Nếu thay cốc nước muối bằng cốc nước cất thì dây thép sẽ bị gỉ chậm hơn.',correct:true},{key:'d',text:'Dung dịch trong cốc (2) có màu xanh xuất hiện.',correct:false}]},
+{id:114,type:'tf',text:'Tiến hành thí nghiệm: Bước 1: Đánh sạch gỉ một chiếc đinh sắt rồi thả vào dung dịch CuSO₄. Bước 2: Sau khoảng 10 phút, quan sát màu của chiếc đinh sắt và màu của dung dịch.',subs:[{key:'a',text:'Đinh sắt bị phủ một lớp màu đỏ.',correct:true},{key:'b',text:'Màu xanh của dung dịch không đổi vì đó là màu của ion sulfate.',correct:false},{key:'c',text:'Khối lượng dung dịch thu được tăng so với khối lượng dung dịch ban đầu.',correct:false},{key:'d',text:'Màu đỏ trên đinh sắt là do đồng sinh ra bám vào.',correct:true}]},
+{id:132,type:'tf',text:'Công đoạn chính của công nghiệp chlorine - kiềm là điện phân dung dịch sodium chloride bão hoà trong bể điện phân có màng ngăn xốp. Phương trình hoá học của quá trình điện phân là: 2NaCl + 2H₂O → 2NaOH + H₂ + Cl₂.',subs:[{key:'a',text:'Anion Cl⁻ bị khử thành khí chlorine tại anode.',correct:false},{key:'b',text:'Tại cathode, thu được đồng thời dung dịch bão hoà và tinh thể sodium hydroxide.',correct:false},{key:'c',text:'Nếu không có màng ngăn xốp, nước Javel được hình thành trong bể điện phân.',correct:true},{key:'d',text:'Hydrogen cũng là một sản phẩm có giá trị của công nghiệp chlorine - kiềm.',correct:true}]},
+{id:133,type:'tf',text:'Điện phân có màng ngăn dung dịch muối ăn bão hoà trong nước là công đoạn chính của quy trình công nghiệp chlorine – kiềm.',subs:[{key:'a',text:'Sản phẩm cơ bản của công nghiệp chlorine – kiềm là NaOH, Cl₂ và H₂.',correct:true},{key:'b',text:'Dung dịch sau điện phân có thành phần chính là NaOH và có lẫn NaCl dư.',correct:true},{key:'c',text:'Kim loại sodium thu được ở cathode và khí chlorine thu được ở anode.',correct:false},{key:'d',text:'Nước Javel được tạo thành trong bể điện phân.',correct:false}]},
+{id:134,type:'tf',text:'Tại nhà máy giấy Bãi Bằng có xưởng sản xuất xút – chlorine. Nước muối đi vào thùng điện phân có hàm lượng 316 g/L. Dung dịch thu được sau điện phân có chứa sodium hidroxide với hàm lượng 100 g/L. Giả sử muối ăn là tinh khiết, thể tích dung dịch điện phân không thay đổi.',subs:[{key:'a',text:'Hàm lượng muối ăn còn lại sau điện phân là 146,25 g/L.',correct:false},{key:'b',text:'Hiệu suất chuyển hoá muối trong thùng điện phân 46,28%.',correct:true},{key:'c',text:'Phương trình điện phân dung dịch muối ăn (có màng ngăn xốp), sản phẩm thu được khí H₂ sinh ra ở cathode còn Cl₂ sinh ra anode.',correct:true},{key:'d',text:'Khí Cl₂ sinh ra dẫn vào dung dịch KI có chứa sẵn hồ tinh bột. Hiện tượng xảy ra làm xanh hồ tinh bột.',correct:true}]},
+{id:137,type:'tf',text:'Bên cạnh tính chất vật lí chung của các kim loại, các đơn chất kim loại nhóm IA còn có một số tính chất vật lí đặc trưng.',subs:[{key:'a',text:'Tất cả kim loại nhóm IA đều là kim loại nhẹ, lithium là kim loại nhẹ nhất trong tất cả các kim loại.',correct:true},{key:'b',text:'Nhiệt độ nóng chảy của các kim loại nhóm IA có xu hướng giảm dần theo chiều tăng của điện tích hạt nhân nguyên tử.',correct:true},{key:'c',text:'Kim loại nhóm IA có nhiệt độ nóng chảy thấp, độ cứng thấp là do trong tinh thể các ion kim loại liên kết với nhau bằng liên kết kim loại yếu.',correct:true},{key:'d',text:'Khối lượng riêng của các kim loại nhóm IA tăng dần từ Li đến Cs.',correct:false}]},
+{id:138,type:'tf',text:'Nhận định về tính chất vật lý của kim loại nhóm IA.',subs:[{key:'a',text:'Các kim loại nhóm IA có khối lượng riêng nhỏ do có bán kính nguyên tử lớn và cấu trúc mạng tinh thể kém đặc khít.',correct:true},{key:'b',text:'Bán kính nguyên tử giảm dần từ Li đến Cs.',correct:false},{key:'c',text:'Các kim loại kiềm đều mềm, có thể cắt bằng dao, kéo.',correct:true},{key:'d',text:'Các kim loại kiềm đều dễ nóng chảy và có nhiệt độ nóng chảy thấp hơn so với các kim loại nhóm khác.',correct:true}]},
+];
+
+let questions=[], answers={}, submitted=false;
+const LABELS=['A','B','C','D'];
+
+function shuffle(a){const r=[...a];for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]];}return r;}
+
+function shuffleAll(){
+  questions=shuffle(RAW_QUESTIONS).map(q=>{
+    if(q.type==='mcq'){
+      const ix=q.opts.map((o,i)=>({t:o,c:i===q.correct}));
+      const sh=shuffle(ix);
+      return{...q,opts:sh.map(x=>x.t),correct:sh.findIndex(x=>x.c)};
+    }
+    return q;
+  });
+}
+
+function initAnswers(){
+  answers={};
+  questions.forEach(q=>{
+    if(q.type==='mcq') answers[q.id]=null;
+    else{answers[q.id]={};q.subs.forEach(s=>{answers[q.id][s.key]=null;});}
+  });
+}
+
+function render(){
+  const cont=document.getElementById('quiz-container');
+  cont.innerHTML='';
+  cont.className=submitted?'submitted':'';
+  let n=0;
+  questions.forEach(q=>{
+    n++;
+    const block=document.createElement('div');
+    block.className='q-block';
+    block.id='qblock-'+q.id;
+
+    let isUA=false;
+    if(submitted){
+      if(q.type==='mcq') isUA=answers[q.id]===null;
+      else isUA=q.subs.some(s=>answers[q.id][s.key]===null);
+    }
+
+    // Label
+    const lbl=document.createElement('div');lbl.className='q-label';
+    const lt=document.createElement('span');lt.textContent=`Câu ${n} (${q.type==='mcq'?'Trắc nghiệm':'Đúng/Sai'})`;
+    lbl.appendChild(lt);
+    if(submitted&&isUA){const b=document.createElement('span');b.className='badge-unanswered';b.textContent='⚠ Chưa trả lời';lbl.appendChild(b);}
+    block.appendChild(lbl);
+
+    // Text
+    const qt=document.createElement('div');qt.className='q-text';qt.innerHTML=q.text;block.appendChild(qt);
+
+    if(q.type==='mcq'){
+      const opts=document.createElement('div');opts.className='options';
+      q.opts.forEach((opt,i)=>{
+        const div=document.createElement('div');div.className='opt';
+        const sel=answers[q.id]===i;
+        const isCor=i===q.correct;
+        if(!submitted){
+          if(sel) div.classList.add('selected');
+          div.addEventListener('click',()=>{answers[q.id]=i;renderBlock(q.id);});
+        } else {
+          if(sel&&isCor) div.classList.add('correct');
+          else if(sel&&!isCor) div.classList.add('wrong');
+          if(!sel&&isCor&&answers[q.id]===null) div.classList.add('show-correct');
+          else if(!sel&&isCor&&answers[q.id]!==null) div.classList.add('correct');
+        }
+        div.innerHTML=`<span class="opt-key">${LABELS[i]}.</span><span>${opt}</span>`;
+        opts.appendChild(div);
+      });
+      block.appendChild(opts);
+      if(submitted){
+        if(answers[q.id]===null) block.classList.add('unanswered-block');
+        else if(answers[q.id]===q.correct) block.classList.add('answered-correct');
+        else block.classList.add('answered-wrong');
+      }
+    } else {
+      const rows=document.createElement('div');rows.className='tf-row';
+      q.subs.forEach(sub=>{
+        const row=document.createElement('div');row.className='tf-item';
+        const sk=document.createElement('span');sk.className='sub-key';sk.textContent=sub.key+')';
+        row.appendChild(sk);
+        const sl=document.createElement('span');sl.className='tf-label';sl.innerHTML=sub.text;
+        const ua=answers[q.id]?answers[q.id][sub.key]:null;
+        if(submitted){
+          if(ua===null) sl.classList.add('unanswered-tf');
+          else if(ua===sub.correct) sl.classList.add('correct-tf');
+          else sl.classList.add('wrong-tf');
+        }
+        row.appendChild(sl);
+        const btns=document.createElement('div');btns.className='tf-btns';
+        const bT=document.createElement('button');bT.className='tf-btn';bT.textContent='✓ Đúng';
+        const bF=document.createElement('button');bF.className='tf-btn';bF.textContent='✗ Sai';
+        if(!submitted){
+          if(ua===true) bT.classList.add('selected-true');
+          if(ua===false) bF.classList.add('selected-false');
+          bT.addEventListener('click',()=>{if(!answers[q.id])answers[q.id]={};answers[q.id][sub.key]=true;renderBlock(q.id);});
+          bF.addEventListener('click',()=>{if(!answers[q.id])answers[q.id]={};answers[q.id][sub.key]=false;renderBlock(q.id);});
+        } else {
+          if(ua===null){
+            if(sub.correct===true) bT.classList.add('show-correct-btn');
+            else bF.classList.add('show-correct-btn');
+          } else {
+            if(ua===true){bT.classList.add(sub.correct===true?'correct-answer':'wrong-answer');}
+            if(ua===false){bF.classList.add(sub.correct===false?'correct-answer':'wrong-answer');}
+            if(sub.correct===true&&ua!==true) bT.classList.add('correct-answer');
+            if(sub.correct===false&&ua!==false) bF.classList.add('correct-answer');
+          }
+        }
+        btns.appendChild(bT);btns.appendChild(bF);
+        row.appendChild(btns);rows.appendChild(row);
+      });
+      block.appendChild(rows);
+      if(submitted){
+        const allCor=q.subs.every(s=>answers[q.id][s.key]===s.correct);
+        const anyUA=q.subs.some(s=>answers[q.id][s.key]===null);
+        if(anyUA) block.classList.add('unanswered-block');
+        else if(allCor) block.classList.add('answered-correct');
+        else block.classList.add('answered-wrong');
+      }
+    }
+    cont.appendChild(block);
+  });
+}
+
+function renderBlock(qid){
+  const q=questions.find(x=>x.id===qid);
+  if(!q) return;
+  const block=document.getElementById('qblock-'+qid);
+  if(!block) return;
+  if(q.type==='mcq'){
+    block.querySelectorAll('.opt').forEach((d,i)=>{d.className='opt';if(answers[qid]===i)d.classList.add('selected');});
+  } else {
+    block.querySelectorAll('.tf-item').forEach((row,i)=>{
+      const sub=q.subs[i];
+      const ua=answers[qid]?answers[qid][sub.key]:null;
+      const bT=row.querySelectorAll('.tf-btn')[0];
+      const bF=row.querySelectorAll('.tf-btn')[1];
+      bT.className='tf-btn';bF.className='tf-btn';
+      if(ua===true) bT.classList.add('selected-true');
+      if(ua===false) bF.classList.add('selected-false');
+    });
+  }
+}
+
+function calcScore(){
+  let mc=0,mt=0,tc=0,tt=0,sc=0,st=0,um=0,ut=0;
+  questions.forEach(q=>{
+    if(q.type==='mcq'){
+      mt++;
+      if(answers[q.id]===null) um++;
+      else if(answers[q.id]===q.correct) mc++;
+    } else {
+      tt++;
+      let all=true,anyUA=false;
+      q.subs.forEach(s=>{
+        st++;
+        const ua=answers[q.id]?answers[q.id][s.key]:null;
+        if(ua===null){anyUA=true;all=false;}
+        else if(ua===s.correct) sc++;
+        else all=false;
+      });
+      if(anyUA) ut++;
+      else if(all) tc++;
+    }
+  });
+  return{mc,mt,tc,tt,sc,st,um,ut};
+}
+
+document.getElementById('btn-shuffle').addEventListener('click',()=>{
+  submitted=false;
+  document.getElementById('score-bar').style.display='none';
+  shuffleAll();initAnswers();render();
+  window.scrollTo({top:0,behavior:'smooth'});
+});
+
+document.getElementById('btn-clear').addEventListener('click',()=>{
+  if(submitted){submitted=false;document.getElementById('score-bar').style.display='none';}
+  initAnswers();render();
+});
+
+document.getElementById('btn-submit').addEventListener('click',()=>{
+  submitted=true;
+  const sy=window.scrollY; // lưu vị trí cuộn hiện tại
+  render();
+  const s=calcScore();
+  const bar=document.getElementById('score-bar');
+  bar.style.display='block';
+  let note='';
+  if(s.um>0||s.ut>0) note=`&nbsp;|&nbsp; ⚠ Chưa trả lời: <strong>${s.um}</strong> câu TN, <strong>${s.ut}</strong> câu Đ/S`;
+  bar.innerHTML=`🎯 Kết quả: <strong>${s.mc}/${s.mt}</strong> câu trắc nghiệm đúng &nbsp;|&nbsp; <strong>${s.tc}/${s.tt}</strong> câu Đ/S hoàn toàn đúng (<strong>${s.sc}/${s.st}</strong> ý đúng)${note}<br><span style="font-size:0.82rem;color:#888;font-family:'DM Sans',sans-serif;">✅ Nền xanh / gạch chân xanh = đáp án đúng &nbsp;·&nbsp; 🟡 Viền cam đứt = câu chưa chọn (hiển thị đáp án đúng mờ)</span>`;
+  // Khôi phục vị trí cuộn sau khi DOM render xong
+  requestAnimationFrame(()=>{
+    requestAnimationFrame(()=>{
+      window.scrollTo({top:sy,behavior:'instant'});
+    });
+  });
+});
+
+shuffleAll();initAnswers();render();
+</script>
+</body>
+</html>
